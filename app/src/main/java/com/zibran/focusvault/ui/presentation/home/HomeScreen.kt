@@ -18,9 +18,12 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import com.zibran.focusvault.ui.presentation.components.AppDetailDialog
@@ -35,7 +38,13 @@ fun HomeScreen(viewModel: AppsViewModel) {
     val isLoading by remember { viewModel.isLoading }
     val snackbarHostState = remember { SnackbarHostState() }
     val coroutineScope = rememberCoroutineScope()
-
+    var tickerNow by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            tickerNow = System.currentTimeMillis()
+            kotlinx.coroutines.delay(1000L) // 1s updates; change to 60_000L for per-minute
+        }
+    }
     Scaffold(
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
@@ -60,19 +69,21 @@ fun HomeScreen(viewModel: AppsViewModel) {
                     items(apps, key = { it.packageName }) { app ->
                         AppRow(
                             app = app,
-                            onSelect = { },
+                            tickerNow = tickerNow,
+                            onSelect = { viewModel.select(app) },
                             onToggle = { pkg, until ->
                                 viewModel.toggleBlock(
                                     app, until,
                                     onBlocked = {
                                         coroutineScope.launch {
-                                            val remain =
-                                                app.blockedUntil - System.currentTimeMillis()
-
                                             snackbarHostState.showSnackbar("${app.label} has been blocked!")
                                         }
                                     },
-                                    onError = { /* show error */ }
+                                    onError = { error ->
+                                        coroutineScope.launch {
+                                            snackbarHostState.showSnackbar("Failed to block ${app.label}: $error")
+                                        }
+                                    }
                                 )
                             },
                             onRequestCustom = { viewModel.select(app) }
@@ -91,14 +102,15 @@ fun HomeScreen(viewModel: AppsViewModel) {
             selected.value?.let { s ->
                 AppDetailDialog(
                     app = s,
+                    viewModel = viewModel,
                     onDismiss = { viewModel.selectedApp.value = null },
                     onBlockNow = { until ->
-                        // apply the block when Done pressed
                         viewModel.toggleBlock(s, until, {}, {})
                         viewModel.selectedApp.value = null
                     }
                 )
             }
+
 
         }
     }
