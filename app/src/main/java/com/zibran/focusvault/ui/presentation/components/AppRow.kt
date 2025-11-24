@@ -38,12 +38,13 @@ import java.util.concurrent.TimeUnit
 @Composable
 fun AppRow(
     app: AppUiModel,
+    tickerNow: Long,
     onSelect: (AppUiModel) -> Unit,
     onToggle: (String, Long) -> Unit,
     onRequestCustom: (AppUiModel) -> Unit
 ) {
-    val now = remember { System.currentTimeMillis() }
-    val isBlocked = app.blockedUntil > System.currentTimeMillis()
+    val now = tickerNow
+    val isBlocked = app.blockedUntil > now
     val alphaVal by animateFloatAsState(targetValue = if (isBlocked) 0.5f else 1f)
     val height by animateDpAsState(targetValue = if (isBlocked) 122.dp else 164.dp, animationSpec = tween(300))
 
@@ -55,13 +56,12 @@ fun AppRow(
             .alpha(alphaVal)
             .clickable { onSelect(app) }
             .semantics { contentDescription = "${app.label} row" },
-        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+        verticalAlignment = Alignment.CenterVertically
     ) {
         // icon
         if (app.icon != null) {
             Image(bitmap = app.icon.toBitmap().asImageBitmap(), contentDescription = "${app.label} icon", modifier = Modifier.size(40.dp))
         } else {
-            // placeholder icon circle
             Box(modifier = Modifier.size(40.dp).background(MaterialTheme.colorScheme.primary))
         }
 
@@ -71,10 +71,10 @@ fun AppRow(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(text = app.label, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Spacer(modifier = Modifier.width(8.dp))
-                CategoryBadge(category = app.category) // requires AppUiModel.category
+                CategoryBadge(category = app.category)
             }
             val statusText = if (isBlocked) {
-                val remain = app.blockedUntil - System.currentTimeMillis()
+                val remain = app.blockedUntil - now
                 formatRemainingDetailed(remain)
             } else "Available"
             Text(text = statusText, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.tertiary)
@@ -82,9 +82,7 @@ fun AppRow(
 
         Spacer(modifier = Modifier.width(8.dp))
 
-        // quick presets (1h) and toggle
-        Column(horizontalAlignment = androidx.compose.ui.Alignment.End) {
-            val checked = isBlocked
+        Column(horizontalAlignment = Alignment.End) {
             // quick apply 1 hour button
             Button(onClick = {
                 val until = System.currentTimeMillis() + TimeUnit.HOURS.toMillis(1)
@@ -98,16 +96,14 @@ fun AppRow(
             // toggle (read-only if blocked; user must wait)
             val canToggle = !isBlocked
             Switch(
-                checked = checked,
+                checked = isBlocked,
                 onCheckedChange = { checkedState ->
                     if (checkedState) {
-                        // open preset choices via onToggle with 1h default
                         val until = System.currentTimeMillis() + TimeUnit.HOURS.toMillis(1)
                         onToggle(app.packageName, until)
                     } else {
-                        // user tried to toggle off - ignore if still blocked
                         if (!canToggle) {
-                            // Show message via Snackbar externally (ViewModel)
+                            // Consider showing a message via onShowMessage
                         } else {
                             onToggle(app.packageName, 0L) // immediate unblock
                         }

@@ -2,10 +2,11 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES"
+    <uses-permission
+        android:name="android.permission.QUERY_ALL_PACKAGES"
         tools:ignore="QueryAllPackagesPermission" />
-    <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS"
-        tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+
     <application
         android:allowBackup="true"
         android:dataExtractionRules="@xml/data_extraction_rules"
@@ -26,6 +27,48 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <!-- Device admin receiver: ensure package path matches your class -->
+        <receiver
+            android:name=".receiver.MyDeviceAdminReceiver"
+            android:exported="true"
+            android:permission="android.permission.BIND_DEVICE_ADMIN">
+            <meta-data
+                android:name="android.app.device_admin"
+                android:resource="@xml/device_admin_receiver" />
+            <intent-filter>
+                <action android:name="android.app.action.DEVICE_ADMIN_ENABLED" />
+                <action android:name="android.app.action.DEVICE_ADMIN_DISABLED" />
+            </intent-filter>
+        </receiver>
+
+        <!-- BootReceiver -->
+        <receiver
+            android:name=".receiver.BootReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
+
+<!--        <receiver-->
+<!--            android:name=".receiver.PackageChangeReceiver"-->
+<!--            android:enabled="true"-->
+<!--            android:exported="true">-->
+
+<!--            <intent-filter>-->
+<!--                &lt;!&ndash; When user installs the app &ndash;&gt;-->
+<!--                <action android:name="android.intent.action.PACKAGE_ADDED"/>-->
+
+<!--                &lt;!&ndash; When user updates the app (Play Store update, split APK update, etc.) &ndash;&gt;-->
+<!--                <action android:name="android.intent.action.PACKAGE_REPLACED"/>-->
+
+<!--                &lt;!&ndash; Required for PACKAGE_ADDED/PACKAGE_REPLACED &ndash;&gt;-->
+<!--                <data android:scheme="package"/>-->
+<!--            </intent-filter>-->
+
+<!--        </receiver>-->
+
+
     </application>
 
 </manifest>

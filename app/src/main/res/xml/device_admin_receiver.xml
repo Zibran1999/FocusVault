@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<device-admin xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Policies your app may use. Keep minimal: only what you actually need -->
+    <uses-policies>
+        <force-lock />
+        <wipe-data />
+        <!-- We don't need many DeviceAdmin legacy policies because we use Device Owner APIs -->
+    </uses-policies>
+</device-admin>
